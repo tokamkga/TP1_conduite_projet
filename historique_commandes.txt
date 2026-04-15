@@ -1,0 +1,40 @@
+# ============================================================
+# HISTORIQUE DES COMMANDES — TP1 Docker
+# Auteur : MON_NOM
+# ============================================================
+
+# ---- 1. Se placer dans le répertoire du projet ----
+cd tp-docker/
+
+# ---- 2. Construire l'image Docker ----
+docker build -t mon_nom-flask-app .
+
+# ---- 3. Vérifier que l'image a bien été créée ----
+docker images
+
+# ---- 4. Lancer le conteneur en arrière-plan ----
+docker run -d -p 5000:5000 --name mon_nom-flask-container mon_nom-flask-app
+
+# ---- 5. Vérifier que le conteneur tourne ----
+docker ps
+
+# ---- 6. Accéder à l'application dans le navigateur ----
+# http://localhost:5000
+
+# ---- 7. Voir les logs du conteneur ----
+docker logs mon_nom-flask-container
+
+# ---- 8. Se connecter à DockerHub ----
+docker login
+
+# ---- 9. Tagger l'image pour DockerHub ----
+docker tag mon_nom-flask-app mon_nom_dockerhub/mon_nom-flask-app:latest
+
+# ---- 10. Pousser l'image sur DockerHub ----
+docker push mon_nom_dockerhub/mon_nom-flask-app:latest
+
+# ---- 11. Arrêter le conteneur ----
+docker stop mon_nom-flask-container
+
+# ---- 12. Supprimer le conteneur ----
+docker rm mon_nom-flask-container

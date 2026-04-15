@@ -1,0 +1,63 @@
+version: '3.8'
+
+# ================================================================
+# Docker Compose — Serveur VPN Pritunl + MongoDB
+# TP3 : Docker Compose — Keyce Informatique
+# Auteur : MON_NOM
+# ================================================================
+
+services:
+
+  # ---- Base de données MongoDB ----
+  mongodb:
+    image: mongo:6.0
+    container_name: pritunl-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: pritunl
+    volumes:
+      - ./volumes/mongodb:/data/db
+    networks:
+      - pritunl-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ---- Serveur VPN Pritunl ----
+  pritunl:
+    image: goofball222/pritunl:latest
+    container_name: pritunl-server
+    restart: unless-stopped
+    privileged: true
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    environment:
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/pritunl?authSource=admin
+      PRITUNL_SECRET_KEY: ${PRITUNL_SECRET_KEY}
+    ports:
+      - "443:443/tcp"      # Interface web HTTPS
+      - "80:80/tcp"        # Redirection HTTP
+      - "1194:1194/udp"    # Port VPN OpenVPN
+    volumes:
+      - ./volumes/pritunl:/var/lib/pritunl
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - pritunl-net
+
+# ---- Réseau interne isolé ----
+networks:
+  pritunl-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
